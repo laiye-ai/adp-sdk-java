@@ -8,7 +8,7 @@ Use the Laiye ADP Java SDK to upload documents, parse their contents, and extrac
 
 ## Requirements and installation
 
-Use JDK 17 or later and Maven. Version 2.0.0 is distributed through a private GitHub Release. Sign in with a GitHub account that has read access to `laiye-ai/adp-sdk-java`.
+Use JDK 17 or later and Maven.
 
 Download the [SDK JAR](https://github.com/laiye-ai/adp-sdk-java/releases/download/v2.0.0/adp-sdk-2.0.0.jar) and its [POM](https://github.com/laiye-ai/adp-sdk-java/releases/download/v2.0.0/adp-sdk-2.0.0.pom) into the same directory. Run the following command there. The POM lets Maven resolve the SDK’s Jackson dependency.
 
@@ -484,7 +484,7 @@ This test queries the app list. End-to-end parsing and extraction require separa
 
 ## Releases and license
 
-Push a version tag such as `v2.0.1` to test the SDK and create a private GitHub Release with the binary JAR, POM, sources, and Javadoc. A manual run of the Release workflow tests and builds the artifacts.
+Push a version tag such as `v2.0.1` to test the SDK and create a GitHub Release with the binary JAR, POM, sources, and Javadoc. A manual run of the Release workflow tests and builds the artifacts.
 
 Maven Central publishing is optional. Once the organization has commercial publishing access, store the Portal token username and password in the repository's Actions secrets as `CENTRAL_USERNAME` and `CENTRAL_PASSWORD`. Publish the signing key's public half to a keyserver and store its ASCII-armored private key in `MAVEN_GPG_KEY`. If the key has a passphrase, store it in `MAVEN_GPG_PASSPHRASE`. Set the Actions variable `PUBLISH_TO_MAVEN_CENTRAL` to `true` to enable Central publishing for subsequent version tags.
 

@@ -8,7 +8,7 @@
 
 ## 环境与安装
 
-需要 JDK 17 或以上版本和 Maven。2.0.0 通过私有 GitHub Release 分发，请先登录对 `laiye-ai/adp-sdk-java` 有读取权限的 GitHub 账号。
+需要 JDK 17 或以上版本和 Maven。
 
 将 [SDK 主 JAR](https://github.com/laiye-ai/adp-sdk-java/releases/download/v2.0.0/adp-sdk-2.0.0.jar) 和配套的 [POM](https://github.com/laiye-ai/adp-sdk-java/releases/download/v2.0.0/adp-sdk-2.0.0.pom) 下载到同一目录，在该目录运行以下命令。Maven 会根据 POM 解析 SDK 使用的 Jackson 依赖。
 
@@ -484,7 +484,7 @@ mvn -B -Dtest=AdpLiveSmokeTest -Dadp.live=true test
 
 ## 版本发布与许可
 
-推送版本标签（例如 `v2.0.1`）后，GitHub Actions 会运行测试并创建私有 GitHub Release，附上主 JAR、POM、源码 JAR 和 Javadoc JAR。手动运行 Release 工作流可验证测试和构建。
+推送版本标签（例如 `v2.0.1`）后，GitHub Actions 会运行测试并创建 GitHub Release，附上主 JAR、POM、源码 JAR 和 Javadoc JAR。手动运行 Release 工作流可验证测试和构建。
 
 如需同步发布到 Maven Central，在组织取得商业发布资格后，将 Portal Token 的用户名和密码分别保存到仓库的 Actions Secrets 中，名称为 `CENTRAL_USERNAME` 和 `CENTRAL_PASSWORD`。将签名公钥发布到密钥服务器，把 ASCII 格式的签名私钥保存在 `MAVEN_GPG_KEY` 中。若私钥有口令，将其保存在 `MAVEN_GPG_PASSPHRASE` 中。将 Actions 变量 `PUBLISH_TO_MAVEN_CENTRAL` 设为 `true`，之后推送的版本标签就会触发 Central 发布。
 
