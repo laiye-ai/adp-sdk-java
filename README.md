@@ -10,7 +10,12 @@ To display source files, Markdown, and extracted fields, mount the SDK’s viewe
 
 - JDK 17 or later and Maven.
 - The SDK uses the Java HTTP client and Jackson Databind. Maven resolves the Jackson dependency.
-- Maven Central coordinates: `com.laiye.adp:adp-sdk`. Add the dependency below to your application.
+
+Download `adp-sdk-2.0.0.jar` and `adp-sdk-2.0.0.pom` from the [private v2.0.0 release](https://github.com/laiye-ai/adp-sdk-java/releases/tag/v2.0.0) using a GitHub account with repository access. Run this command in the download directory to install the SDK and its dependency metadata into your local Maven repository.
+
+```sh
+mvn install:install-file "-Dfile=adp-sdk-2.0.0.jar" "-DpomFile=adp-sdk-2.0.0.pom"
+```
 
 To build and install from a source checkout instead, run this command at its root.
 
@@ -463,8 +468,8 @@ This test queries the app list. End-to-end parsing and extraction require separa
 
 ## Releases and license
 
-Push a version tag such as `v2.0.1` to test and build the tagged version, publish it to Maven Central, and create a GitHub Release. Run the Release workflow manually to verify a build without publishing.
+Push a version tag such as `v2.0.1` to test the SDK and create a private GitHub Release with the binary JAR, POM, sources, and Javadoc. A manual run of the Release workflow tests and builds the artifacts.
 
-For the first release, verify the `com.laiye.adp` namespace or its parent in the Central Portal. Store the Portal token username and password in the repository's Actions secrets as `CENTRAL_USERNAME` and `CENTRAL_PASSWORD`. Publish the signing key's public half to a keyserver and store its ASCII-armored private key in `MAVEN_GPG_KEY`. If the key has a passphrase, store it in `MAVEN_GPG_PASSPHRASE`.
+Maven Central publishing is optional. Once the organization has commercial publishing access, store the Portal token username and password in the repository's Actions secrets as `CENTRAL_USERNAME` and `CENTRAL_PASSWORD`. Publish the signing key's public half to a keyserver and store its ASCII-armored private key in `MAVEN_GPG_KEY`. If the key has a passphrase, store it in `MAVEN_GPG_PASSPHRASE`. Set the Actions variable `PUBLISH_TO_MAVEN_CENTRAL` to `true` to enable Central publishing for subsequent version tags.
 
 This SDK is distributed under the [Laiye Commercial License Agreement](LICENSE).

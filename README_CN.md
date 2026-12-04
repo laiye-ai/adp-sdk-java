@@ -10,7 +10,12 @@
 
 - JDK 17 或以上、Maven。
 - 运行时使用 Java HTTP 客户端和 Jackson Databind；Jackson 依赖随 Maven 依赖引入。
-- Maven Central 坐标为 `com.laiye.adp:adp-sdk`。在业务项目中添加下方依赖。
+
+用有仓库访问权限的 GitHub 账号打开 [v2.0.0 私有 Release](https://github.com/laiye-ai/adp-sdk-java/releases/tag/v2.0.0)，下载 `adp-sdk-2.0.0.jar` 和 `adp-sdk-2.0.0.pom`。在下载目录运行以下命令，将 SDK 和依赖信息安装到本机 Maven 仓库。
+
+```sh
+mvn install:install-file "-Dfile=adp-sdk-2.0.0.jar" "-DpomFile=adp-sdk-2.0.0.pom"
+```
 
 如需从源码安装，在仓库根目录执行以下命令。
 
@@ -463,8 +468,8 @@ mvn -B -Dtest=AdpLiveSmokeTest -Dadp.live=true test
 
 ## 版本发布与许可
 
-推送版本标签（例如 `v2.0.1`）后，GitHub Actions 会运行测试、按标签版本打包、发布到 Maven Central 并创建 GitHub Release。手动运行 Release 工作流可以只验证构建。
+推送版本标签（例如 `v2.0.1`）后，GitHub Actions 会运行测试并创建私有 GitHub Release，附上主 JAR、POM、源码 JAR 和 Javadoc JAR。手动运行 Release 工作流可验证测试和构建。
 
-首次发布前，在 Central Portal 验证 `com.laiye.adp` 命名空间或其父命名空间。将 Portal Token 的用户名和密码分别保存到仓库的 Actions Secrets 中，名称为 `CENTRAL_USERNAME` 和 `CENTRAL_PASSWORD`。将签名公钥发布到密钥服务器，把 ASCII 格式的签名私钥保存在 `MAVEN_GPG_KEY` 中。若私钥有口令，将其保存在 `MAVEN_GPG_PASSPHRASE` 中。
+如需同步发布到 Maven Central，在组织取得商业发布资格后，将 Portal Token 的用户名和密码分别保存到仓库的 Actions Secrets 中，名称为 `CENTRAL_USERNAME` 和 `CENTRAL_PASSWORD`。将签名公钥发布到密钥服务器，把 ASCII 格式的签名私钥保存在 `MAVEN_GPG_KEY` 中。若私钥有口令，将其保存在 `MAVEN_GPG_PASSPHRASE` 中。将 Actions 变量 `PUBLISH_TO_MAVEN_CENTRAL` 设为 `true`，之后推送的版本标签就会触发 Central 发布。
 
 本 SDK 采用[来也商业许可](LICENSE)。

@@ -7,7 +7,7 @@ on:
 
 permissions: {}
 concurrency:
-  group: maven-central-release
+  group: java-sdk-release
   queue: max
 
 jobs:
@@ -51,7 +51,7 @@ jobs:
             pom.xml
           if-no-files-found: error
       - name: Check published version
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && vars.PUBLISH_TO_MAVEN_CENTRAL == 'true'
         id: check
         shell: bash
         run: |
@@ -90,12 +90,36 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: maven-artifacts
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         shell: bash
         run: |
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then exit 0; fi
-          options=(--verify-tag --generate-notes --title "$GITHUB_REF_NAME")
-          if [[ "$GITHUB_REF_NAME" == *-* || "$GITHUB_REF_NAME" =~ (a|b|rc)[0-9]+$ ]]; then options+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" "${options[@]}"
+          tag="$GITHUB_REF_NAME"
+          name="adp-sdk-${tag#v}"
+          cp pom.xml "target/$name.pom"
+          cd target
+          files=("$name.jar" "$name.pom" "$name-sources.jar" "$name-javadoc.jar")
+          for file in "${files[@]}"; do test -s "$file"; done
+
+          if gh release view "$tag" --json assets,isDraft > "$RUNNER_TEMP/release.json"; then
+            for file in "${files[@]}"; do
+              if jq -e --arg file "$file" '.assets | any(.name == $file)' "$RUNNER_TEMP/release.json" > /dev/null; then
+                gh release download "$tag" --pattern "$file" --dir "$RUNNER_TEMP/existing"
+                cmp "$file" "$RUNNER_TEMP/existing/$file"
+              else
+                gh release upload "$tag" "$file"
+              fi
+            done
+            if jq -e '.isDraft' "$RUNNER_TEMP/release.json" > /dev/null; then
+              gh release edit "$tag" --draft=false
+            fi
+          else
+            options=(--verify-tag --generate-notes --title "$tag")
+            if [[ "$tag" == *-* ]]; then options+=(--prerelease); fi
+            gh release create "$tag" "${options[@]}" "${files[@]}"
+          fi
