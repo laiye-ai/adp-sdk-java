@@ -26,6 +26,8 @@ import java.util.concurrent.CompletableFuture;
 public final class AdpClient {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(180);
+    private static final String USER_AGENT = "Laiye-ADP-Java/" + Objects.requireNonNullElse(
+            AdpClient.class.getPackage().getImplementationVersion(), "dev");
     private static final URI CHINA = URI.create("https://adp.laiye.com");
     private static final URI GLOBAL = URI.create("https://adp-global.laiye.com");
 
@@ -120,7 +122,7 @@ public final class AdpClient {
         HttpRequest.Builder builder = HttpRequest.newBuilder(uri)
                 .timeout(timeout)
                 .header("Accept", "application/json")
-                .header("User-Agent", "Laiye-ADP-Java/0.1.0")
+                .header("User-Agent", USER_AGENT)
                 .header("X-API-KEY", apiKey);
         if (fileUpload) {
             if (!(request instanceof UploadFileRequest upload)) {

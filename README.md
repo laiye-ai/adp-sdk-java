@@ -10,9 +10,9 @@ To display source files, Markdown, and extracted fields, mount the SDK’s viewe
 
 - JDK 17 or later and Maven.
 - The SDK uses the Java HTTP client and Jackson Databind. Maven resolves the Jackson dependency.
-- The version in this repository is `0.1.0`. The instructions below build from source and install the artifact in your local Maven repository.
+- Maven Central coordinates: `com.laiye.adp:adp-sdk`. Add the dependency below to your application.
 
-Run this command from the repository root.
+To build and install from a source checkout instead, run this command at its root.
 
 ```sh
 mvn -B install
@@ -24,7 +24,7 @@ Add this dependency to your application.
 <dependency>
   <groupId>com.laiye.adp</groupId>
   <artifactId>adp-sdk</artifactId>
-  <version>0.1.0</version>
+  <version>2.0.0</version>
 </dependency>
 ```
 
@@ -460,3 +460,11 @@ mvn -B -Dtest=AdpLiveSmokeTest -Dadp.live=true test
 ```
 
 This test queries the app list. End-to-end parsing and extraction require separate tests with documents.
+
+## Releases and license
+
+Push a version tag such as `v2.0.1` to test and build the tagged version, publish it to Maven Central, and create a GitHub Release. Run the Release workflow manually to verify a build without publishing.
+
+For the first release, verify the `com.laiye.adp` namespace or its parent in the Central Portal. Store the Portal token username and password in the repository's Actions secrets as `CENTRAL_USERNAME` and `CENTRAL_PASSWORD`. Publish the signing key's public half to a keyserver and store its ASCII-armored private key in `MAVEN_GPG_KEY`. If the key has a passphrase, store it in `MAVEN_GPG_PASSPHRASE`.
+
+This SDK is distributed under the [Laiye Commercial License Agreement](LICENSE).

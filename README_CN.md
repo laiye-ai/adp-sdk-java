@@ -10,9 +10,9 @@
 
 - JDK 17 或以上、Maven。
 - 运行时使用 Java HTTP 客户端和 Jackson Databind；Jackson 依赖随 Maven 依赖引入。
-- 当前仓库版本为 `0.1.0`。以下为源码构建和本地 Maven 安装方式，不表示已发布到 Maven Central。
+- Maven Central 坐标为 `com.laiye.adp:adp-sdk`。在业务项目中添加下方依赖。
 
-在仓库根目录执行：
+如需从源码安装，在仓库根目录执行以下命令。
 
 ```sh
 mvn -B install
@@ -24,7 +24,7 @@ mvn -B install
 <dependency>
   <groupId>com.laiye.adp</groupId>
   <artifactId>adp-sdk</artifactId>
-  <version>0.1.0</version>
+  <version>2.0.0</version>
 </dependency>
 ```
 
@@ -460,3 +460,11 @@ mvn -B -Dtest=AdpLiveSmokeTest -Dadp.live=true test
 ```
 
 只读测试查询应用列表，不代表解析或抽取已完成真实业务验收。
+
+## 版本发布与许可
+
+推送版本标签（例如 `v2.0.1`）后，GitHub Actions 会运行测试、按标签版本打包、发布到 Maven Central 并创建 GitHub Release。手动运行 Release 工作流可以只验证构建。
+
+首次发布前，在 Central Portal 验证 `com.laiye.adp` 命名空间或其父命名空间。将 Portal Token 的用户名和密码分别保存到仓库的 Actions Secrets 中，名称为 `CENTRAL_USERNAME` 和 `CENTRAL_PASSWORD`。将签名公钥发布到密钥服务器，把 ASCII 格式的签名私钥保存在 `MAVEN_GPG_KEY` 中。若私钥有口令，将其保存在 `MAVEN_GPG_PASSPHRASE` 中。
+
+本 SDK 采用[来也商业许可](LICENSE)。

@@ -1,0 +1,101 @@
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]*', '[0-9]*']
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: maven-central-release
+  queue: max
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || (github.event.created && !github.event.deleted)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          server-id: central
+          server-username: CENTRAL_USERNAME
+          server-password: CENTRAL_PASSWORD
+      - name: Set the version from the tag
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9]+([.-][A-Za-z0-9]+)*)?$ || "$version" == *-SNAPSHOT ]]; then
+            echo "Expected a release version such as v2.0.1 or v2.1.0-rc.1" >&2
+            exit 1
+          fi
+          mvn -B -ntp org.codehaus.mojo:versions-maven-plugin:2.18.0:set -DnewVersion="$version" -DgenerateBackupPoms=false
+      - name: Build and test release artifacts
+        shell: bash
+        run: |
+          timestamp=$(git show -s --format=%ct HEAD)
+          echo "BUILD_TIMESTAMP=$timestamp" >> "$GITHUB_ENV"
+          mvn -B -ntp -Prelease -Dgpg.skip=true -Dproject.build.outputTimestamp="$timestamp" clean verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maven-artifacts
+          path: |
+            target/*.jar
+            pom.xml
+          if-no-files-found: error
+      - name: Check published version
+        if: github.event_name == 'push'
+        id: check
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          base="https://repo.maven.apache.org/maven2/com/laiye/adp/adp-sdk/$version/adp-sdk-$version"
+          code=$(curl -sS -o "$RUNNER_TEMP/published.pom" -w '%{http_code}' "$base.pom")
+          if [[ "$code" == 404 ]]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$code" == 200 ]]; then
+            cmp pom.xml "$RUNNER_TEMP/published.pom"
+            for suffix in .jar -sources.jar -javadoc.jar; do
+              curl -fsS "$base$suffix" -o "$RUNNER_TEMP/published.jar"
+              cmp "target/adp-sdk-$version$suffix" "$RUNNER_TEMP/published.jar"
+            done
+          else
+            echo "Could not check Maven Central (HTTP $code)" >&2
+            exit 1
+          fi
+      - name: Sign and publish to Maven Central
+        if: steps.check.outputs.deploy == 'true'
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          MAVEN_GPG_KEY: ${{ secrets.MAVEN_GPG_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: |
+          : "${CENTRAL_USERNAME:?Set CENTRAL_USERNAME to the Central Portal token username}"
+          : "${CENTRAL_PASSWORD:?Set CENTRAL_PASSWORD to the Central Portal token password}"
+          : "${MAVEN_GPG_KEY:?Set MAVEN_GPG_KEY to the ASCII-armored signing key}"
+          mvn -B -ntp -Prelease -DskipTests -Dproject.build.outputTimestamp="$BUILD_TIMESTAMP" deploy
+
+  release:
+    if: github.event_name == 'push'
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then exit 0; fi
+          options=(--verify-tag --generate-notes --title "$GITHUB_REF_NAME")
+          if [[ "$GITHUB_REF_NAME" == *-* || "$GITHUB_REF_NAME" =~ (a|b|rc)[0-9]+$ ]]; then options+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" "${options[@]}"
