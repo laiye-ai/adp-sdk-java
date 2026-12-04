@@ -1,22 +1,24 @@
 # ADP Java SDK
 
-面向业务后端的 Java 客户端，按 ADP OpenAPI 提供 36 个操作，覆盖文件上传、文档解析、抽取、分类、路由抽取、转换、国内发票验真、应用管理、人机协同、Webhook 和账号查询。返回值保留原始 JSON，业务系统可自行存储、展示或继续处理。
+**English** · [简体中文](README_CN.md)
 
-需要展示原文、Markdown 和抽取字段时，可同时挂载 SDK 的查看 Handler，配合框架无关的 `adp-viewer-js` 组件。正常业务调用与查看接口可以共存，不要求业务页面全部通过组件调用 SDK。
+The Java SDK exposes 36 ADP OpenAPI operations for server applications. They cover uploads, parsing, extraction, classification, routed extraction, conversion, mainland China invoice verification, app management, human review, webhooks, and account information. Each call preserves the original JSON for your application to store, display, or process.
 
-## 环境与安装
+To display source files, Markdown, and extracted fields, mount the SDK’s viewer handler and use the framework-independent `adp-viewer-js` component. Your service can also call the SDK directly for its own business endpoints.
 
-- JDK 17 或以上、Maven。
-- 运行时使用 Java HTTP 客户端和 Jackson Databind；Jackson 依赖随 Maven 依赖引入。
-- 当前仓库版本为 `0.1.0`。以下为源码构建和本地 Maven 安装方式，不表示已发布到 Maven Central。
+## Requirements and installation
 
-在仓库根目录执行：
+- JDK 17 or later and Maven.
+- The SDK uses the Java HTTP client and Jackson Databind. Maven resolves the Jackson dependency.
+- The version in this repository is `0.1.0`. The instructions below build from source and install the artifact in your local Maven repository.
+
+Run this command from the repository root.
 
 ```sh
 mvn -B install
 ```
 
-业务项目添加：
+Add this dependency to your application.
 
 ```xml
 <dependency>
@@ -26,14 +28,14 @@ mvn -B install
 </dependency>
 ```
 
-## 配置 API Key 与区域
+## Configure the API key and region
 
-API Key 从[中国区](https://adp.laiye.com?from=getkey)或[全球区](https://adp-global.laiye.com?from=getkey)获取，保存在业务后端。区域与 Key 必须对应。SDK 不通过 Key 自动探测区域。
+Keep your API key on the backend and select its matching region explicitly. Get the key from [ADP China](https://adp.laiye.com?from=getkey) or [ADP Global](https://adp-global.laiye.com?from=getkey).
 
-PowerShell 当前终端示例：
+For example, in the current PowerShell session, run these commands.
 
 ```powershell
-$env:ADP_API_KEY = "你的 API Key"
+$env:ADP_API_KEY = "your API key"
 $env:ADP_REGION = "cn"
 ```
 
@@ -42,24 +44,24 @@ import com.laiye.adp.AdpClient;
 import java.net.URI;
 import java.time.Duration;
 
-// 默认读取 ADP_API_KEY；区域默认 cn，租户默认 laiye。
+// Reads ADP_API_KEY by default. The default region is cn and the default tenant is laiye.
 var adp = new AdpClient();
 
-// 也可以显式配置。null 的 baseUrl 表示使用区域对应的 ADP 地址。
+// To configure explicitly, pass null for baseUrl to use the selected region’s ADP endpoint.
 var configured = new AdpClient(
     System.getenv("ADP_API_KEY"), "cn", "laiye", null, Duration.ofSeconds(180)
 );
 ```
 
-| 配置 | 规则 |
+| Setting | Behavior |
 | --- | --- |
-| API Key | 构造参数优先，其次 `ADP_API_KEY`；未配置时构造失败 |
-| 区域 | 构造参数优先，其次 `ADP_REGION`，默认 `cn`；可选 `cn`、`global` |
-| 租户 | 构造参数优先，其次 `ADP_TENANT`，默认 `laiye` |
-| 服务地址 | 完整构造函数的 `baseUrl` 可覆盖区域地址；使用 HTTPS 根地址，本机调试允许 loopback HTTP |
-| 超时 | 完整构造函数设置单次 HTTP 请求超时，默认 180 秒；不是异步业务任务的完成时限 |
+| API Key | The constructor argument takes precedence over `ADP_API_KEY`. Construction fails if neither supplies a key. |
+| Region | The constructor argument takes precedence over `ADP_REGION`. Defaults to `cn`. Accepted values are `cn` and `global`. |
+| Tenant | The constructor argument takes precedence over `ADP_TENANT`. Defaults to `laiye`. |
+| Service URL | The full constructor accepts a `baseUrl` override. Use an HTTPS origin. Loopback HTTP is supported for local development. |
+| Timeout | The full constructor sets the timeout for each HTTP request. The default is 180 seconds. An asynchronous business task can continue beyond that timeout. |
 
-## 第一次调用
+## Make your first call
 
 ```java
 import com.laiye.adp.AdpClient;
@@ -70,9 +72,9 @@ var response = adp.applications().list(Map.of("limit", 20));
 System.out.println(response.toPrettyString());
 ```
 
-方法接收与 OpenAPI 一致的字段名，`Object request` 可以使用 `Map`、可序列化的业务对象或 `JsonNode`。GET 方法使用查询参数 Map；POST 方法使用 JSON 请求体。SDK 不替业务应用补必填业务字段。
+Use the field names from the OpenAPI specification. An `Object request` can be a `Map`, a serializable application object, or a `JsonNode`. GET methods take a query parameter map. POST methods take a JSON body. Supply all required business fields in your application.
 
-### 解析文档
+### Parse a document
 
 ```java
 var parsed = adp.documents().parse(Map.of(
@@ -85,9 +87,9 @@ var parsed = adp.documents().parse(Map.of(
 System.out.println(parsed.path("data").path("doc_recognize_result").toPrettyString());
 ```
 
-### 使用高速预制应用抽取
+### Extract with a high-speed preset app
 
-下面使用海外发票高速应用。预制应用是否可用，以所连接区域的公开文档为准。
+This example uses the high-speed overseas invoice app. Check the public app catalog for your account’s region to confirm preset availability.
 
 ```java
 var extracted = adp.documents().extract(Map.of(
@@ -98,9 +100,9 @@ var extracted = adp.documents().extract(Map.of(
 System.out.println(extracted.path("data").path("extraction_result").toPrettyString());
 ```
 
-### 本次指定字段，直接高速抽取
+### Extract a one-off list of fields
 
-`extractDirect` 直接调用 `/app/doc/extract/direct-fast`，无需先创建应用，也不执行一次额外的解析调用。文件与字段按该接口的请求契约传入：
+`extractDirect` calls `/app/doc/extract/direct-fast` in a single request. Supply the file and fields defined by that endpoint. You can use it without creating an app or making a separate parse call.
 
 ```java
 import java.util.List;
@@ -108,14 +110,14 @@ import java.util.List;
 var direct = adp.documents().extractDirect(Map.of(
     "file", Map.of("url", "https://files.example.com/invoice.pdf"),
     "fields", List.of(
-        Map.of("name", "发票号码"),
-        Map.of("name", "价税合计", "prompt", "提取含税总金额，保留原始币种")
+        Map.of("name", "Invoice number"),
+        Map.of("name", "Total including tax", "prompt", "Extract the total including tax and retain the original currency")
     )
 ));
 System.out.println(direct.toPrettyString());
 ```
 
-本地文件由业务后端读取并编码，不把本机路径传给远程 ADP：
+For a local file, read and encode it on the backend before submitting it to ADP.
 
 ```java
 import java.nio.file.Files;
@@ -125,13 +127,13 @@ import java.util.Base64;
 String base64 = Base64.getEncoder().encodeToString(Files.readAllBytes(Path.of("invoice.pdf")));
 var local = adp.documents().extractDirect(Map.of(
     "file", Map.of("base64", base64),
-    "fields", List.of(Map.of("name", "发票号码"))
+    "fields", List.of(Map.of("name", "Invoice number"))
 ));
 ```
 
-每次文档处理方法处理一份文件；批量调度、文件读取、并发上限与结果持久化由业务应用控制。SDK 没有隐式上传或自动推荐字段步骤。
+Each document processing call handles one file. Your application controls file reads, batch scheduling, concurrency limits, and result storage. File uploads and field recommendations are separate, explicit operations.
 
-### 异步提交与续查
+### Submit an asynchronous task and check its status
 
 ```java
 var submitted = adp.documents().submitExtract(Map.of(
@@ -141,17 +143,17 @@ var submitted = adp.documents().submitExtract(Map.of(
 ));
 String taskId = submitted.path("data").path("task_id").asText();
 if (taskId.isBlank()) {
-    throw new IllegalStateException("提交响应中没有 task_id");
+    throw new IllegalStateException("The submission response did not contain a task_id");
 }
 
-// 保存 taskId；后续请求或后台任务使用同一个 ID 查询。
+// Save taskId and use the same ID in later requests or background jobs.
 var queried = adp.documents().queryExtract(taskId);
 System.out.println(queried.toPrettyString());
 ```
 
-解析使用 `submitParse` / `queryParse`；转换、分类和路由抽取也提供各自的提交、查询方法。SDK 不自动轮询，不会因查询未完成重新提交任务。HTTP 请求成功不等于业务任务已完成，还需要检查返回的 `data.status`：`4` 表示成功，`0/1/2` 等处理中状态应保留原 ID 续查。
+For parsing, use `submitParse` and `queryParse`. Conversion, classification, and routed extraction also have submit and query methods. Your application polls the original ID. After an HTTP success, check `data.status` for the task outcome. A value of `4` indicates success. For in-progress values such as `0/1/2`, keep the ID and query again.
 
-`executeAsync` 是 Java 非阻塞 HTTP 调用，返回 `CompletableFuture<JsonNode>`，与 ADP 服务端异步任务是两个概念：
+For nonblocking HTTP in your Java application, `executeAsync` returns a `CompletableFuture<JsonNode>`. For a server-side ADP task, use the submit and query operations.
 
 ```java
 import com.laiye.adp.AdpOperation;
@@ -163,17 +165,17 @@ var future = adp.executeAsync(
 );
 ```
 
-### 应用管理
+### Manage apps
 
 ```java
 var apps = adp.applications().list(Map.of("limit", 20));
 var config = adp.applications().getConfig(Map.of("app_id", "YOUR_APP_ID"));
-var updated = adp.applications().update(Map.of("app_id", "YOUR_APP_ID", "app_name", "新版发票抽取"));
+var updated = adp.applications().update(Map.of("app_id", "YOUR_APP_ID", "app_name", "Updated invoice extraction"));
 ```
 
-创建应用、更新字段、发布版本等方法的请求结构见 [ADP OpenAPI](https://adp-doc.laiye.com/products/adp-api)。修改和删除方法会实际改变账号中的应用。
+Create, update, publish, and delete operations act on the apps in your account. For request bodies, including field updates and publishing versions, see the [ADP OpenAPI](https://adp-doc.laiye.com/products/adp-api).
 
-### 独立上传文件
+### Upload a file independently
 
 ```java
 import java.nio.file.Path;
@@ -183,13 +185,13 @@ String fileId = uploaded.at("/data/id").asText();
 String downloadUrl = uploaded.at("/data/download_url").asText();
 ```
 
-`upload(file, applicationId, sharingScope)` 可传工作流应用 ID 和共享范围，省略的参数用 `null`。`sharingScope` 支持 `user` 和 `application`。上传使用已配置的服务区域，请求路径固定为 `POST /open/agentic_engine/laiye/files/upload`。[文件上传 OpenAPI](https://adp-doc.laiye.com/api-reference/adp-api/workflow-files/upload-doc-flow-file)
+`upload(file, applicationId, sharingScope)` accepts an optional workflow application ID and sharing scope. Pass `null` for omitted arguments. Supported scopes are `user` and `application`. Uploads use the configured region and the fixed path `POST /open/agentic_engine/laiye/files/upload`. [File upload API](https://adp-doc.laiye.com/api-reference/adp-api/workflow-files/upload-doc-flow-file)
 
-需要使用通用非阻塞调用时，将 `AdpOperation.FILES_UPLOAD` 和 `new AdpClient.UploadFileRequest(file, applicationId, sharingScope)` 传给 `executeAsync`，查询参数和任务 ID 可传 `null`。
+For a nonblocking upload, pass `AdpOperation.FILES_UPLOAD` and `new AdpClient.UploadFileRequest(file, applicationId, sharingScope)` to `executeAsync`. The query parameters and task ID can be `null`.
 
-### 查询和提交人机协同审核
+### Retrieve and submit a human review
 
-`reviewId` 为异步抽取响应的 `data.metadata.collaboration_task_id`。任务状态为 `2` 时，提交本次确认或修正的字段。提交成功会完成审核，之后可重新查询任务并读取 `data.output_result`。[人机协同 OpenAPI](https://adp-doc.laiye.com/api-reference/collaboration)
+Use `data.metadata.collaboration_task_id` from the asynchronous extraction response as `reviewId`. When the task state is `2`, submit the confirmed or corrected fields. A successful submission completes the review. Query the task again for `data.output_result`. [Human review API](https://adp-doc.laiye.com/api-reference/collaboration)
 
 ```java
 import java.util.List;
@@ -206,53 +208,53 @@ if (task.at("/data/task_state").asInt() == 2) {
 }
 ```
 
-## 公开方法清单
+## Public methods
 
-所有业务方法返回 `JsonNode`。下表中的 `request` 表示 OpenAPI JSON 请求体，`query` 表示查询参数 Map，`taskId` 表示已有任务 ID。
+All business methods return `JsonNode`. In the tables below, `request` is an OpenAPI JSON body, `query` is a map of query parameters, and `taskId` identifies an existing task.
 
-| `documents()` 方法 | 用途 |
+| `documents()` methods | Purpose |
 | --- | --- |
-| `parse(request)` | 同步解析 |
-| `submitParse(request)` / `queryParse(taskId)` | 提交、查询解析任务 |
-| `extract(request)` | 按预制或账号应用抽取 |
-| `submitExtract(request)` / `queryExtract(taskId)` | 提交、查询抽取任务 |
-| `extractDirect(request)` | 本次指定字段的高速直接抽取 |
-| `classify(request)` | 同步分类 |
-| `submitClassification(request)` / `queryClassification(taskId)` | 提交、查询分类任务 |
-| `routedExtract(request)` | 同步路由抽取 |
-| `submitRoutedExtract(request)` / `queryRoutedExtract(taskId)` | 提交、查询路由抽取任务 |
-| `convert(request)` | 同步转换 |
-| `submitConvert(request)` / `queryConvert(taskId)` | 提交、查询转换任务 |
-| `verifyInvoice(request)` | 国内发票验真 |
+| `parse(request)` | Parse synchronously |
+| `submitParse(request)` / `queryParse(taskId)` | Submit and query parse tasks |
+| `extract(request)` | Extract with a preset or an app in your account |
+| `submitExtract(request)` / `queryExtract(taskId)` | Submit and query extraction tasks |
+| `extractDirect(request)` | Run high-speed direct extraction with a one-off field list |
+| `classify(request)` | Classify synchronously |
+| `submitClassification(request)` / `queryClassification(taskId)` | Submit and query classification tasks |
+| `routedExtract(request)` | Run routed extraction synchronously |
+| `submitRoutedExtract(request)` / `queryRoutedExtract(taskId)` | Submit and query routed extraction tasks |
+| `convert(request)` | Convert synchronously |
+| `submitConvert(request)` / `queryConvert(taskId)` | Submit and query conversion tasks |
+| `verifyInvoice(request)` | Verify mainland China invoices |
 
-| `applications()` 方法 | 用途 |
+| `applications()` methods | Purpose |
 | --- | --- |
-| `list()` / `list(query)` | 应用列表 |
-| `listTemplates()` / `listTemplates(query)` | 抽取模板列表 |
-| `create(request)` | 创建应用 |
-| `getConfig(request)` | 应用配置 |
-| `update(request)` | 更新应用 |
-| `delete(request)` | 删除应用 |
-| `publishVersion(request)` | 发布版本 |
-| `deleteVersion(request)` | 删除版本 |
-| `generateFields(request)` | 按文件生成建议字段 |
+| `list()` / `list(query)` | List apps |
+| `listTemplates()` / `listTemplates(query)` | List extraction templates |
+| `create(request)` | Create an app |
+| `getConfig(request)` | Retrieve app configuration |
+| `update(request)` | Update an app |
+| `delete(request)` | Delete an app |
+| `publishVersion(request)` | Publish a version |
+| `deleteVersion(request)` | Delete a version |
+| `generateFields(request)` | Recommend fields from a file |
 
-| 其他方法 | 用途 |
+| Other methods | Purpose |
 | --- | --- |
-| `webhooks().listEvents()` / `listEvents(query)` | 可订阅事件 |
-| `webhooks().create(request)` | 创建订阅 |
-| `webhooks().list()` / `list(query)` | 订阅列表 |
-| `webhooks().update(request)` / `delete(request)` | 更新、删除订阅 |
-| `webhooks().queryLogs(request)` | 推送日志 |
-| `account().getPayment()` | 账号积分信息 |
-| `files().upload(file)` / `upload(file, applicationId, sharingScope)` | 上传本地文件并获取文件 ID 和下载地址 |
-| `collaboration().getTask(taskId)` / `submitResult(request)` | 查询协同任务，提交确认或修正并完成审核 |
-| `execute(operation, request, query, taskId)` | 通用同步调用，`operation` 为 `AdpOperation` 枚举 |
-| `executeAsync(operation, request, query, taskId)` | 通用非阻塞 HTTP 调用 |
+| `webhooks().listEvents()` / `listEvents(query)` | List available event types |
+| `webhooks().create(request)` | Create a subscription |
+| `webhooks().list()` / `list(query)` | List subscriptions |
+| `webhooks().update(request)` / `delete(request)` | Update or delete a subscription |
+| `webhooks().queryLogs(request)` | Read delivery logs |
+| `account().getPayment()` | Retrieve account credit information |
+| `files().upload(file)` / `upload(file, applicationId, sharingScope)` | Upload a local file and retrieve its ID and download URL |
+| `collaboration().getTask(taskId)` / `submitResult(request)` | Retrieve a review task and submit confirmed or corrected fields to complete it |
+| `execute(operation, request, query, taskId)` | Make a generic synchronous call using an `AdpOperation` enum value for `operation` |
+| `executeAsync(operation, request, query, taskId)` | Make a generic nonblocking HTTP call |
 
-## 用量与异常处理
+## Usage and exception handling
 
-业务响应原样保留 OpenAPI 的 `usage`。以服务实际返回为准，不缺省补 `0`，不根据页数估算积分：
+The SDK preserves the OpenAPI `usage` data. Read the values the service returns. Leave missing values unspecified. Filling them with `0` or estimating credits from page counts would change what the service reported.
 
 ```java
 var usage = extracted.path("data").path("usage");
@@ -264,7 +266,7 @@ if (!usage.isMissingNode() && !usage.isNull()) {
 }
 ```
 
-`num_pages` 为返回的处理页数，`credits_consumed` 和 `billing_breakdown` 按服务已记录金额及明细返回，最终扣费以账单为准。某条路径未返回用量时，业务应用应表示“暂不可用”。
+`num_pages` is the reported number of processed pages. `credits_consumed` and `billing_breakdown` reflect the credits and line items recorded by the service. The bill determines the final charge. If an endpoint omits usage, display it as unavailable.
 
 ```java
 import com.laiye.adp.AdpException;
@@ -273,35 +275,35 @@ import java.io.UncheckedIOException;
 try {
     adp.documents().queryExtract(taskId);
 } catch (AdpException error) {
-    // HTTP 或 ADP 业务错误，包括 HTTP 200 中的失败 code。
+    // HTTP or ADP business errors, including a failure code in an HTTP 200 response.
     System.err.println("HTTP=" + error.statusCode() + ", requestId=" + error.requestId());
     System.err.println(error.responseBody());
-    // error.response() 是可解析时的原始 JSON；retryAfter() 是可用的 Retry-After 响应头。
+    // error.response() contains the original JSON when parseable. retryAfter() exposes the Retry-After header when available.
 } catch (UncheckedIOException error) {
-    // 网络、超时等传输异常；不要据此直接重提交消耗型任务。
+    // A transport failure, such as a timeout. Check the original task before retrying a billable submission.
     System.err.println(error.getMessage());
 }
 ```
 
-SDK 不自动重试请求，不自动退款或判断最终结算状态。应用可结合原任务 ID、HTTP 状态、错误码和 `Retry-After` 设计查询重试。完整原始响应可能包含业务文档内容，日志输出应按业务权限管理。
+The caller controls retries. Handle refunds and final settlement through the service’s billing process. Use the original task ID, HTTP status, error code, and `Retry-After` value when retrying a query. Original responses can contain document contents. Restrict access to logs accordingly.
 
-## 与 adp-viewer-js 搭配
+## Use the SDK with adp-viewer-js
 
-浏览器组件调用业务系统的同源 `/adp-sdk`，Java SDK 再调用 ADP。浏览器不持有 ADP API Key，也不直接访问 ADP 预览文件。业务系统仍可另外提供 `/api/applications`、提交任务等接口，内部使用同一个 `AdpClient`。
+The browser calls your application’s same-origin `/adp-sdk` endpoint, and the Java SDK calls ADP from the server. Keep the API key and ADP preview access on the backend. You can use the same `AdpClient` for other application endpoints such as `/api/applications` or task submission.
 
-### 1. 绑定异步任务与业务文档
+### 1. Associate asynchronous tasks with application documents
 
-Java 当前的 `ViewerHandler` 基于已有的解析或抽取任务 ID 查询结果。提交任务后，业务系统保存以下关联：
+The Java `ViewerHandler` resolves existing parsing or extraction task IDs. After submitting a task, store the following associations in your application.
 
-- `ViewerHandler.Ref("parse", taskId)` 或 `Ref("extract", taskId)`；
-- 哪个登录用户可以查看该引用；
-- 该任务对应的原始文件及受权限保护的同源预览地址。
+- A `ViewerHandler.Ref("parse", taskId)` or `Ref("extract", taskId)`.
+- The authenticated user authorized to view the reference.
+- The original document for the task and its protected same-origin preview URL.
 
-引用由业务接口返回给浏览器，不接受浏览器自报的 `owner` 作为授权依据。使用 `submitExtract` 时选择高速抽取应用，仍然是直接高速抽取，不会先调用解析。
+Return the reference from your business endpoint and derive the owner from the authenticated session. When you call `submitExtract` with a high-speed app, ADP runs extraction directly without a preceding parse call.
 
-### 2. 挂载查看与预览接口
+### 2. Mount the viewer and preview endpoints
 
-`ViewerHandler` 提供 JSON 分发与标准库 HTTP 适配；原文件的 GET 接口由业务系统提供。下面是可复用的挂载代码，不启动额外服务。`currentUser` 必须接入业务系统已有的登录校验：
+`ViewerHandler` provides JSON dispatch and an adapter for Java’s standard-library HTTP server. Your application serves the original file through its own GET route. The example mounts handlers on an existing server. Connect `currentUser` to your application’s authentication.
 
 ```java
 import com.laiye.adp.AdpClient;
@@ -365,13 +367,13 @@ public final class ViewerBridge {
 }
 ```
 
-`documents` 可以由业务自己的数据库或文件服务替代。若使用 Map，在多线程服务中应选择并发 Map；不要长期保留大量原文件字节在进程内。图片的 `width`、`height` 必须是该次坐标对应的同一原始图片尺寸；不知道时都传 `null`。
+Replace `documents` with your database or file service. For a multithreaded service backed by a map, use a concurrent map and keep large files in persistent storage. For an image, supply the `width` and `height` of the original used to produce the coordinates. Pass `null` for both if the dimensions are unknown.
 
-已有 Web 框架也可直接调用 `handler.dispatch(requestJson, signedInUserId)`，按返回的 `Reply.status()` 和 `Reply.body()` 输出 JSON，不需要使用 `HttpServer`。
+With an existing web framework, call `handler.dispatch(requestJson, signedInUserId)` and send JSON using `Reply.status()` and `Reply.body()`. This works independently of `HttpServer`.
 
-### 3. 普通 HTML 接入组件
+### 3. Use the component in HTML
 
-把 `adp-viewer-js` 包文件作为同源静态资源提供，保留组件文件的相对目录关系：
+Serve the `adp-viewer-js` package files as same-origin static assets and preserve their relative directory layout.
 
 ```html
 <script type="module" src="/adp-viewer-js/document-viewer.js"></script>
@@ -379,48 +381,48 @@ public final class ViewerBridge {
 <script type="module">
   await customElements.whenDefined("adp-document-viewer");
   const viewer = document.getElementById("viewer");
-  // ref 由已经完成登录和文档权限校验的业务接口提供。
+  // The application endpoint returns ref after checking the session and document permissions.
   const ref = { kind: "extract", id: "YOUR_EXISTING_TASK_ID" };
   await viewer.load(ref);
 </script>
 ```
 
-组件自己处理翻页、缩放与结果选择；工具栏、颜色、公开方法和事件见 `adp-viewer-js/README.md`。Python 与普通 HTML 的完整可运行案例位于 `adp-viewer-js/examples/python-html/`，其中的后端需要换成上面的 Java 路由挂载。
+The component handles paging, zoom, and result selection. For toolbar settings, colors, methods, and events, see `adp-viewer-js/README.md`. The runnable Python and HTML example is in `adp-viewer-js/examples/python-html/`. For Java, replace its backend with the routes shown above.
 
-### 查看接口的公开契约与边界
+### Viewer API and supported behavior
 
-| API | 用法 |
+| API | Usage |
 | --- | --- |
-| `new ViewerHandler(client, canView, preview)` | 提供业务权限回调与同源预览描述回调 |
-| `new ViewerHandler(client, canView, preview, imageUrl)` | 额外提供当前任务图片块到同源地址的映射回调 |
-| `new ViewerHandler(client, canView, preview, imageUrl, canSubmit, reviewSource)` | 接入协同任务，单独授权提交；可提供 Markdown 或表格同源预览 |
-| `dispatch(request, principal)` | 分发版本 1 请求，返回 `Reply(status, body)` |
-| `asHttpHandler(resolvePrincipal)` | 为已有 `HttpServer` 提供 POST JSON Handler |
-| `new ViewerHandler.Ref(kind, id)` | `kind` 支持 `parse`、`extract`、`collaboration` |
-| `new ViewerHandler.Preview(url, mime, name[, width, height])` | 受权限保护的同源原文件，支持 PDF、JPEG、PNG |
-| `new ViewerHandler.NativePreview(kind, url, name)` | 受权限保护的同源原文资源；`kind` 为 `markdown` 或 `spreadsheet` |
-| `new ViewerHandler.ReviewPage(page, width, height, preview)` | 与审核坐标匹配、由宿主保护的单页图片 |
-| `new ViewerHandler.ReviewAssets(preview, pages, documentPreview)` | 原文件、逐页图片和原生文档预览；每项可按需提供 |
+| `new ViewerHandler(client, canView, preview)` | Provide callbacks for access control and same-origin preview metadata |
+| `new ViewerHandler(client, canView, preview, imageUrl)` | Also map an image block from the current task to a same-origin URL |
+| `new ViewerHandler(client, canView, preview, imageUrl, canSubmit, reviewSource)` | Enable review tasks, authorize submission separately, and optionally provide same-origin Markdown or spreadsheet previews |
+| `dispatch(request, principal)` | Dispatch a version 1 request and return `Reply(status, body)` |
+| `asHttpHandler(resolvePrincipal)` | Create a POST JSON handler for an existing `HttpServer` |
+| `new ViewerHandler.Ref(kind, id)` | Supported `kind` values are `parse`, `extract`, and `collaboration` |
+| `new ViewerHandler.Preview(url, mime, name[, width, height])` | A protected, same-origin original file in PDF, JPEG, or PNG format |
+| `new ViewerHandler.NativePreview(kind, url, name)` | A protected, same-origin source resource with `kind` set to `markdown` or `spreadsheet` |
+| `new ViewerHandler.ReviewPage(page, width, height, preview)` | A single-page image protected by the host that matches the review coordinates |
+| `new ViewerHandler.ReviewAssets(preview, pages, documentPreview)` | An original file, page images, and a native document preview, each supplied as needed |
 
-请求格式为 `{"version":1,"action":"viewer.result","ref":{"kind":"extract","id":"…"}}`。支持 `task.status`、`viewer.result`、`viewer.preview` 三种 action。`task.status` 查询状态；`viewer.result` 只读取已完成任务，任务未完成时返回 HTTP 409；`viewer.preview` 返回原文件描述。组件 `load(ref)` 不会自动轮询，应在任务完成后调用。
+Send requests in the form `{"version":1,"action":"viewer.result","ref":{"kind":"extract","id":"…"}}`. Supported actions are `task.status`, `viewer.result`, and `viewer.preview`. Use `task.status` to check progress. `viewer.result` reads a completed task and returns HTTP 409 while it is pending. `viewer.preview` describes the original file. Call the component’s `load(ref)` once the task is complete. Your application handles polling.
 
-同一个 POST 入口还支持以下人机协同操作：
+The same POST endpoint supports the following human review operations.
 
 ```json
 {"version":1,"action":"review.get","ref":{"kind":"collaboration","id":"TASK_ID"}}
 ```
 
-响应是 `{task, viewer}`。处理器会通过 SDK 读取协同任务和该任务的应用字段配置，准备审核字段与原文定位数据。提交使用同一任务引用：
+The response is `{task, viewer}`. The handler uses the SDK to read the task and its app’s field configuration, then prepares the review fields and source positions. Submit changes using the same task reference.
 
 ```json
 {"version":1,"action":"review.submit","ref":{"kind":"collaboration","id":"TASK_ID"},"result":{"file_task_id":"TASK_ID","collaboration_result":[{"field_name":"invoice_number","field_type":"string","field_values":["INV-002"]}]}}
 ```
 
-只有明确提供 `canSubmit` 并通过任务权限校验时才能提交；原来的构造器保持只读。提交前会重新核验任务状态、字段名称、字段类型和可保存的删减范围。同一处理器实例会拒绝对同一任务的并发提交；多进程部署时还需宿主协调。请求体上限为 5 MiB，超限返回 HTTP 413；提交结果不自动重试，调用方应在不确定时使用 `review.get` 回查。
+Submission requires an explicit `canSubmit` callback and a successful task authorization check. The original constructors provide read-only access. Before submission, the handler revalidates the task state, field names and types, and permitted reductions in existing values. It rejects concurrent submissions for the same task within one handler instance. Coordinate across processes in the host application. The maximum request body is 5 MiB. Larger requests return HTTP 413. If the outcome is uncertain, use `review.get` to check before retrying. The handler sends no automatic retry.
 
-`preview` 回调可为协同任务提供 PDF、PNG 或 JPEG 的同源预览。`reviewSource` 在任务授权后运行，可返回 `ReviewAssets`：其中 `pages` 可包含与该任务坐标匹配的页图和宽高，`documentPreview` 可为 Markdown 或 Excel 提供 `NativePreview`；表格预览需要提供组件要求的表格清单。也可将这些项目设为 `null` 或空列表。文件、页图和表格内图片的同源 GET 路由由宿主提供，访问时仍需核验任务及资源权限，不能将调用方传入的任意 URL 当作代理目标。
+The `preview` callback can provide a same-origin PDF, PNG, or JPEG for the review task. After authorization, `reviewSource` can return `ReviewAssets`. Its `pages` can include page images and dimensions matching the task coordinates. Its `documentPreview` can provide a `NativePreview` for Markdown or Excel. Supply the component’s spreadsheet manifest for spreadsheet previews. Optional items may be `null` or empty lists. The host serves original files, page images, and spreadsheet images through same-origin GET routes. Check task and resource access on each request and restrict fetches to resources associated with the task.
 
-例如，宿主已准备任务原文件并提供了受控的第一页图片时，可返回：
+For example, if the host has the source document and a protected image for page one, it can return the following value.
 
 ```java
 var handler = new ViewerHandler(adp, canView, preview, imageUrl, canSubmit,
@@ -430,31 +432,31 @@ var handler = new ViewerHandler(adp, canView, preview, imageUrl, canSubmit,
         null));
 ```
 
-上例中的页图尺寸和路径须由业务系统根据对应任务提供，访问路径时须重新鉴权。`preview` 回调依然提供原始 PDF；没有匹配页图时，PDF 仅保证可确认的页码导航。
+Supply the page image dimensions and path for the specific task and recheck authorization when the image is requested. The `preview` callback continues to supply the original PDF. Without matching page images, PDF navigation is limited to pages identified by the result.
 
-图片块可以由宿主提供第四个参数，映射到其自行提供并鉴权的同源资源。例如：
+Use the fourth argument to map image blocks to protected, same-origin resources served by your application.
 
 ```java
 var handler = new ViewerHandler(adp, canView, preview,
     (principal, ref, block) -> "/document-images/" + ref.id() + "/" + block.id());
 ```
 
-回调仅在任务授权通过后执行；`block.sourceUrl()` 用于服务端映射，其内容不可信。原始 Markdown 或 `imageMap` 中也可能包含同一引用，因此不要将 API Key 等凭据放入图片地址。宿主必须将图片绑定到当前任务、校验可访问的地址范围，并拒绝重定向和任意 URL 代理。宿主需要实现相应 GET 路由，在访问图片时再次校验当前用户对任务及图片的权限。未提供映射或返回非同源路径时显示图片占位。同一页完整 Markdown 中引用已映射图片块的地址也会使用该映射；其他跨源图片不会自动改写。
+The callback runs after task authorization. Treat `block.sourceUrl()` as untrusted input for server-side mapping. The raw Markdown or `imageMap` can contain that reference, so keep API keys and other credentials out of image URLs. Bind each image to its task, validate permitted source addresses, and reject redirects and arbitrary URL proxying. Implement the corresponding GET route and check the current user’s access to both task and image on each request. The viewer shows a placeholder if the mapping is absent or returns a cross-origin path. Full-page Markdown reuses the mapping for the same image block. Other cross-origin image URLs remain unchanged.
 
-当前 Java Handler 没有同步结果注册、原文件存储或 `asset()` 下载方法，也不会自动转换 PDF 分页图。同步结果及 `direct-fast` 响应仍可由业务代码直接使用；若要用组件展示，业务后端需按[查看结果契约](contracts/viewer-result.schema.json)提供展示数据，再调用组件的 `show(result)`。
+The Java handler works with existing asynchronous tasks. Your application owns source file storage and downloads. Synchronous results, including `direct-fast` responses, can be used directly in business code. To display one in the component, adapt it to the [viewer result schema](contracts/viewer-result.schema.json) and call `show(result)`. The handler does not provide synchronous result registration, an `asset()` method, or automatic PDF page conversion.
 
-图片在坐标、预览及尺寸一致时可精确高亮。当前 Java 内置适配器的 PDF 支持原文件预览和可确认的页码导航；不能据此承诺 PDF 精确框选。需要 PDF 精确框选时，业务适配层应提供与坐标一致的 `pages[].preview`、`width`、`height` 或归一化 `polygon`，并保护分页资源的访问权限。Python 示例已有的分页准备能力不自动适用于 Java Handler。
+Image highlights are precise when coordinates, preview, and dimensions match. The built-in Java PDF adapter previews the original file and navigates to known pages. For precise PDF highlights, your application must supply matching `pages[].preview` resources, dimensions (`width` and `height`), or normalized `polygon` coordinates as appropriate. Protect access to each page resource. The page preparation shown in the Python example is specific to the Python handler.
 
-## 本地验证
+## Local verification
 
 ```sh
 mvn -B test
 ```
 
-普通测试使用本机临时 HTTP 响应验证请求、错误和权限契约，不调用线上消耗型接口。需要使用已授权的对应区域账号做只读连通测试时，可运行：
+The default tests use local HTTP fixtures to verify requests, errors, and authorization. To check live connectivity with an authorized account for the intended region, run the read-only test below.
 
 ```sh
 mvn -B -Dtest=AdpLiveSmokeTest -Dadp.live=true test
 ```
 
-只读测试查询应用列表，不代表解析或抽取已完成真实业务验收。
+This test queries the app list. End-to-end parsing and extraction require separate tests with documents.
