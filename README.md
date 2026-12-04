@@ -276,7 +276,7 @@ All business methods return `JsonNode`. In the tables below, `request` is an Ope
 
 ## Usage and exception handling
 
-The SDK preserves the OpenAPI `usage` data. Read the values the service returns. Leave missing values unspecified. Filling them with `0` or estimating credits from page counts would change what the service reported.
+Read the `usage` object from the API response when the endpoint provides it.
 
 ```java
 var usage = extracted.path("data").path("usage");
@@ -306,11 +306,11 @@ try {
 }
 ```
 
-The caller controls retries. Handle refunds and final settlement through the service’s billing process. Use the original task ID, HTTP status, error code, and `Retry-After` value when retrying a query. Original responses can contain document contents. Restrict access to logs accordingly.
+When retrying a query, use the original task ID and check the HTTP status and `Retry-After` header. Error responses may contain document contents.
 
 ## Use the SDK with adp-viewer-js
 
-The browser calls your application’s same-origin `/adp-sdk` endpoint, and the Java SDK calls ADP from the server. Keep the API key and ADP preview access on the backend. You can use the same `AdpClient` for other application endpoints such as `/api/applications` or task submission.
+The browser calls your application’s same-origin `/adp-sdk` endpoint. The Java SDK calls ADP from the server, where the API key is stored.
 
 ### 1. Associate asynchronous tasks with application documents
 
@@ -466,7 +466,7 @@ The callback runs after task authorization. Treat `block.sourceUrl()` as untrust
 
 The Java handler works with existing asynchronous tasks. Your application owns source file storage and downloads. Synchronous results, including `direct-fast` responses, can be used directly in business code. To display one in the component, adapt it to the [viewer result schema](contracts/viewer-result.schema.json) and call `show(result)`. The handler does not provide synchronous result registration, an `asset()` method, or automatic PDF page conversion.
 
-Image highlights are precise when coordinates, preview, and dimensions match. The built-in Java PDF adapter previews the original file and navigates to known pages. For precise PDF highlights, your application must supply matching `pages[].preview` resources, dimensions (`width` and `height`), or normalized `polygon` coordinates as appropriate. Protect access to each page resource. The page preparation shown in the Python example is specific to the Python handler.
+For images, source coordinates must match the preview dimensions. The built-in PDF adapter previews the original file and navigates to known pages. For precise PDF highlights, provide matching `pages[].preview` resources with their dimensions or normalized `polygon` coordinates. Check access to each page resource.
 
 ## Local verification
 
@@ -474,18 +474,12 @@ Image highlights are precise when coordinates, preview, and dimensions match. Th
 mvn -B test
 ```
 
-The default tests use local HTTP fixtures to verify requests, errors, and authorization. To check live connectivity with an authorized account for the intended region, run the read-only test below.
+To check live connectivity, set `ADP_API_KEY` and the matching `ADP_REGION`, then run the read-only app list test.
 
 ```sh
 mvn -B -Dtest=AdpLiveSmokeTest -Dadp.live=true test
 ```
 
-This test queries the app list. End-to-end parsing and extraction require separate tests with documents.
-
-## Releases and license
-
-Push a version tag such as `v2.0.1` to test the SDK and create a GitHub Release with the binary JAR, POM, sources, and Javadoc. A manual run of the Release workflow tests and builds the artifacts.
-
-Maven Central publishing is optional. Once the organization has commercial publishing access, store the Portal token username and password in the repository's Actions secrets as `CENTRAL_USERNAME` and `CENTRAL_PASSWORD`. Publish the signing key's public half to a keyserver and store its ASCII-armored private key in `MAVEN_GPG_KEY`. If the key has a passphrase, store it in `MAVEN_GPG_PASSPHRASE`. Set the Actions variable `PUBLISH_TO_MAVEN_CENTRAL` to `true` to enable Central publishing for subsequent version tags.
+## License
 
 This SDK is distributed under the [Laiye Commercial License Agreement](LICENSE).

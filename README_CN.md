@@ -276,7 +276,7 @@ if (task.at("/data/task_state").asInt() == 2) {
 
 ## 用量与异常处理
 
-业务响应原样保留 OpenAPI 的 `usage`。以服务实际返回为准，不缺省补 `0`，不根据页数估算积分：
+如果接口返回用量，可从响应中读取 `usage`。
 
 ```java
 var usage = extracted.path("data").path("usage");
@@ -306,11 +306,11 @@ try {
 }
 ```
 
-SDK 不自动重试请求，不自动退款或判断最终结算状态。应用可结合原任务 ID、HTTP 状态、错误码和 `Retry-After` 设计查询重试。完整原始响应可能包含业务文档内容，日志输出应按业务权限管理。
+重试查询时使用原任务 ID，并检查 HTTP 状态和 `Retry-After` 响应头。错误响应可能包含文档内容。
 
 ## 与 adp-viewer-js 搭配
 
-浏览器组件调用业务系统的同源 `/adp-sdk`，Java SDK 再调用 ADP。浏览器不持有 ADP API Key，也不直接访问 ADP 预览文件。业务系统仍可另外提供 `/api/applications`、提交任务等接口，内部使用同一个 `AdpClient`。
+浏览器访问业务系统的同源 `/adp-sdk`。Java SDK 在服务端使用 API Key 调用 ADP。
 
 ### 1. 绑定异步任务与业务文档
 
@@ -466,7 +466,7 @@ var handler = new ViewerHandler(adp, canView, preview,
 
 当前 Java Handler 没有同步结果注册、原文件存储或 `asset()` 下载方法，也不会自动转换 PDF 分页图。同步结果及 `direct-fast` 响应仍可由业务代码直接使用；若要用组件展示，业务后端需按[查看结果契约](contracts/viewer-result.schema.json)提供展示数据，再调用组件的 `show(result)`。
 
-图片在坐标、预览及尺寸一致时可精确高亮。当前 Java 内置适配器的 PDF 支持原文件预览和可确认的页码导航；不能据此承诺 PDF 精确框选。需要 PDF 精确框选时，业务适配层应提供与坐标一致的 `pages[].preview`、`width`、`height` 或归一化 `polygon`，并保护分页资源的访问权限。Python 示例已有的分页准备能力不自动适用于 Java Handler。
+图片定位需要与坐标匹配的预览尺寸。内置 PDF 适配器支持原文件预览和页码导航。要在 PDF 中精确高亮，需提供匹配的 `pages[].preview` 资源及其尺寸，或归一化的 `polygon` 坐标。每个分页资源都应校验访问权限。
 
 ## 本地验证
 
@@ -474,18 +474,12 @@ var handler = new ViewerHandler(adp, canView, preview,
 mvn -B test
 ```
 
-普通测试使用本机临时 HTTP 响应验证请求、错误和权限契约，不调用线上消耗型接口。需要使用已授权的对应区域账号做只读连通测试时，可运行：
+要验证线上连通性，设置 `ADP_API_KEY` 和对应的 `ADP_REGION`，再运行只读的应用列表测试。
 
 ```sh
 mvn -B -Dtest=AdpLiveSmokeTest -Dadp.live=true test
 ```
 
-只读测试查询应用列表，不代表解析或抽取已完成真实业务验收。
-
-## 版本发布与许可
-
-推送版本标签（例如 `v2.0.1`）后，GitHub Actions 会运行测试并创建 GitHub Release，附上主 JAR、POM、源码 JAR 和 Javadoc JAR。手动运行 Release 工作流可验证测试和构建。
-
-如需同步发布到 Maven Central，在组织取得商业发布资格后，将 Portal Token 的用户名和密码分别保存到仓库的 Actions Secrets 中，名称为 `CENTRAL_USERNAME` 和 `CENTRAL_PASSWORD`。将签名公钥发布到密钥服务器，把 ASCII 格式的签名私钥保存在 `MAVEN_GPG_KEY` 中。若私钥有口令，将其保存在 `MAVEN_GPG_PASSPHRASE` 中。将 Actions 变量 `PUBLISH_TO_MAVEN_CENTRAL` 设为 `true`，之后推送的版本标签就会触发 Central 发布。
+## 许可
 
 本 SDK 采用[来也商业许可](LICENSE)。
