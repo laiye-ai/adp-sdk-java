@@ -2,28 +2,21 @@
 
 [English](README.md) · **简体中文**
 
-面向业务后端的 Java 客户端，按 ADP OpenAPI 提供 36 个操作，覆盖文件上传、文档解析、抽取、分类、路由抽取、转换、国内发票验真、应用管理、人机协同、Webhook 和账号查询。返回值保留原始 JSON，业务系统可自行存储、展示或继续处理。
+使用来也 ADP Java SDK，可以在 Java 服务中上传文档、解析内容和抽取字段。SDK 提供 36 个 API 操作，也支持分类、转换、国内发票验真、应用管理、人机协同、Webhook 和账号查询。响应以 Jackson 的 `JsonNode` 对象返回。
 
-需要展示原文、Markdown 和抽取字段时，可同时挂载 SDK 的查看 Handler，配合框架无关的 `adp-viewer-js` 组件。正常业务调用与查看接口可以共存，不要求业务页面全部通过组件调用 SDK。
+[安装](#环境与安装) · [第一次调用](#第一次调用) · [方法清单](#公开方法清单) · [接入查看组件](#与-adp-viewer-js-搭配)
 
 ## 环境与安装
 
-- JDK 17 或以上、Maven。
-- 运行时使用 Java HTTP 客户端和 Jackson Databind；Jackson 依赖随 Maven 依赖引入。
+需要 JDK 17 或以上版本和 Maven。2.0.0 通过私有 GitHub Release 分发，请先登录对 `laiye-ai/adp-sdk-java` 有读取权限的 GitHub 账号。
 
-用有仓库访问权限的 GitHub 账号打开 [v2.0.0 私有 Release](https://github.com/laiye-ai/adp-sdk-java/releases/tag/v2.0.0)，下载 `adp-sdk-2.0.0.jar` 和 `adp-sdk-2.0.0.pom`。在下载目录运行以下命令，将 SDK 和依赖信息安装到本机 Maven 仓库。
+将 [SDK 主 JAR](https://github.com/laiye-ai/adp-sdk-java/releases/download/v2.0.0/adp-sdk-2.0.0.jar) 和配套的 [POM](https://github.com/laiye-ai/adp-sdk-java/releases/download/v2.0.0/adp-sdk-2.0.0.pom) 下载到同一目录，在该目录运行以下命令。Maven 会根据 POM 解析 SDK 使用的 Jackson 依赖。
 
 ```sh
 mvn install:install-file "-Dfile=adp-sdk-2.0.0.jar" "-DpomFile=adp-sdk-2.0.0.pom"
 ```
 
-如需从源码安装，在仓库根目录执行以下命令。
-
-```sh
-mvn -B install
-```
-
-业务项目添加：
+在业务项目的 `pom.xml` 中将编译目标设为 Java 17 或以上版本，例如在 `<properties>` 中设置 `<maven.compiler.release>17</maven.compiler.release>`。再将以下依赖加入 `<dependencies>`。
 
 ```xml
 <dependency>
@@ -33,24 +26,34 @@ mvn -B install
 </dependency>
 ```
 
+每台构建业务项目的开发机或 CI 运行器都需要安装一次 SDK。如需从源码安装，在 SDK 仓库根目录运行 `mvn -B install`。[v2.0.0 发布页](https://github.com/laiye-ai/adp-sdk-java/releases/tag/v2.0.0) 还提供可供 IDE 使用的源码和 Javadoc。
+
 ## 配置 API Key 与区域
 
-API Key 从[中国区](https://adp.laiye.com?from=getkey)或[全球区](https://adp-global.laiye.com?from=getkey)获取，保存在业务后端。区域与 Key 必须对应。SDK 不通过 Key 自动探测区域。
+请将 API Key 保存在业务后端。根据账号所在区域获取 Key。[中国区](https://adp.laiye.com?from=getkey) · [全球区](https://adp-global.laiye.com?from=getkey)
 
-PowerShell 当前终端示例：
+中国区 Key 对应 `ADP_REGION=cn`，全球区 Key 对应 `ADP_REGION=global`。请在运行应用的终端里设置这两个变量。
+
+**PowerShell**
 
 ```powershell
 $env:ADP_API_KEY = "你的 API Key"
 $env:ADP_REGION = "cn"
 ```
 
+**Bash 或 Zsh**
+
+```sh
+export ADP_API_KEY="你的 API Key"
+export ADP_REGION="cn"
+```
+
+<details>
+<summary>客户端可选配置</summary>
+
 ```java
 import com.laiye.adp.AdpClient;
-import java.net.URI;
 import java.time.Duration;
-
-// 默认读取 ADP_API_KEY；区域默认 cn，租户默认 laiye。
-var adp = new AdpClient();
 
 // 也可以显式配置。null 的 baseUrl 表示使用区域对应的 ADP 地址。
 var configured = new AdpClient(
@@ -66,15 +69,29 @@ var configured = new AdpClient(
 | 服务地址 | 完整构造函数的 `baseUrl` 可覆盖区域地址；使用 HTTPS 根地址，本机调试允许 loopback HTTP |
 | 超时 | 完整构造函数设置单次 HTTP 请求超时，默认 180 秒；不是异步业务任务的完成时限 |
 
+</details>
+
 ## 第一次调用
+
+在业务项目中新建 `src/main/java/ListApps.java`。这个只读示例列出当前 API Key 可见的应用，最多返回一条。
 
 ```java
 import com.laiye.adp.AdpClient;
 import java.util.Map;
 
-var adp = new AdpClient();
-var response = adp.applications().list(Map.of("limit", 20));
-System.out.println(response.toPrettyString());
+public class ListApps {
+    public static void main(String[] args) {
+        var adp = new AdpClient();
+        var response = adp.applications().list(Map.of("limit", 1));
+        System.out.println(response.at("/data/list").toPrettyString());
+    }
+}
+```
+
+在业务项目根目录运行。输出为 JSON 数组，空数组表示当前 Key 没有可见应用。
+
+```sh
+mvn compile exec:java "-Dexec.mainClass=ListApps"
 ```
 
 方法接收与 OpenAPI 一致的字段名，`Object request` 可以使用 `Map`、可序列化的业务对象或 `JsonNode`。GET 方法使用查询参数 Map；POST 方法使用 JSON 请求体。SDK 不替业务应用补必填业务字段。
@@ -282,7 +299,6 @@ try {
 } catch (AdpException error) {
     // HTTP 或 ADP 业务错误，包括 HTTP 200 中的失败 code。
     System.err.println("HTTP=" + error.statusCode() + ", requestId=" + error.requestId());
-    System.err.println(error.responseBody());
     // error.response() 是可解析时的原始 JSON；retryAfter() 是可用的 Retry-After 响应头。
 } catch (UncheckedIOException error) {
     // 网络、超时等传输异常；不要据此直接重提交消耗型任务。
@@ -392,7 +408,7 @@ public final class ViewerBridge {
 </script>
 ```
 
-组件自己处理翻页、缩放与结果选择；工具栏、颜色、公开方法和事件见 `adp-viewer-js/README.md`。Python 与普通 HTML 的完整可运行案例位于 `adp-viewer-js/examples/python-html/`，其中的后端需要换成上面的 Java 路由挂载。
+组件负责翻页、缩放和结果选择。独立的 `adp-viewer-js` 组件包内含 README，介绍工具栏、颜色、公开方法和事件。组件包中的 `examples/python-html/` 提供可运行的 Python 与 HTML 示例。复用其中的前端时，将它接到上文的 Java 路由即可。
 
 ### 查看接口的公开契约与边界
 

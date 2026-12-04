@@ -2,28 +2,21 @@
 
 **English** · [简体中文](README_CN.md)
 
-The Java SDK exposes 36 ADP OpenAPI operations for server applications. They cover uploads, parsing, extraction, classification, routed extraction, conversion, mainland China invoice verification, app management, human review, webhooks, and account information. Each call preserves the original JSON for your application to store, display, or process.
+Use the Laiye ADP Java SDK to upload documents, parse their contents, and extract fields from a Java service. Its 36 API operations also cover classification, conversion, mainland China invoice verification, app management, human review, webhooks, and account information. Responses are returned as Jackson `JsonNode` objects.
 
-To display source files, Markdown, and extracted fields, mount the SDK’s viewer handler and use the framework-independent `adp-viewer-js` component. Your service can also call the SDK directly for its own business endpoints.
+[Installation](#requirements-and-installation) · [First API call](#make-your-first-call) · [Method reference](#public-methods) · [Viewer integration](#use-the-sdk-with-adp-viewer-js)
 
 ## Requirements and installation
 
-- JDK 17 or later and Maven.
-- The SDK uses the Java HTTP client and Jackson Databind. Maven resolves the Jackson dependency.
+Use JDK 17 or later and Maven. Version 2.0.0 is distributed through a private GitHub Release. Sign in with a GitHub account that has read access to `laiye-ai/adp-sdk-java`.
 
-Download `adp-sdk-2.0.0.jar` and `adp-sdk-2.0.0.pom` from the [private v2.0.0 release](https://github.com/laiye-ai/adp-sdk-java/releases/tag/v2.0.0) using a GitHub account with repository access. Run this command in the download directory to install the SDK and its dependency metadata into your local Maven repository.
+Download the [SDK JAR](https://github.com/laiye-ai/adp-sdk-java/releases/download/v2.0.0/adp-sdk-2.0.0.jar) and its [POM](https://github.com/laiye-ai/adp-sdk-java/releases/download/v2.0.0/adp-sdk-2.0.0.pom) into the same directory. Run the following command there. The POM lets Maven resolve the SDK’s Jackson dependency.
 
 ```sh
 mvn install:install-file "-Dfile=adp-sdk-2.0.0.jar" "-DpomFile=adp-sdk-2.0.0.pom"
 ```
 
-To build and install from a source checkout instead, run this command at its root.
-
-```sh
-mvn -B install
-```
-
-Add this dependency to your application.
+Configure your Maven application to compile for Java 17 or later (for example, set `<maven.compiler.release>17</maven.compiler.release>` under `<properties>`). Add the following entry under `<dependencies>` in its `pom.xml`.
 
 ```xml
 <dependency>
@@ -33,24 +26,34 @@ Add this dependency to your application.
 </dependency>
 ```
 
+Run the installation on each machine or CI runner that builds the application. To install from a source checkout, run `mvn -B install` at the SDK repository root. The [v2.0.0 release](https://github.com/laiye-ai/adp-sdk-java/releases/tag/v2.0.0) also includes sources and Javadoc for your IDE.
+
 ## Configure the API key and region
 
-Keep your API key on the backend and select its matching region explicitly. Get the key from [ADP China](https://adp.laiye.com?from=getkey) or [ADP Global](https://adp-global.laiye.com?from=getkey).
+Keep the API key on your backend. Get a key for your region from [ADP China](https://adp.laiye.com?from=getkey) or [ADP Global](https://adp-global.laiye.com?from=getkey).
 
-For example, in the current PowerShell session, run these commands.
+Set `ADP_REGION` to `cn` for a China key or `global` for a Global key. Set both variables in the shell that will run your application.
+
+**PowerShell**
 
 ```powershell
 $env:ADP_API_KEY = "your API key"
 $env:ADP_REGION = "cn"
 ```
 
+**Bash or Zsh**
+
+```sh
+export ADP_API_KEY="your API key"
+export ADP_REGION="cn"
+```
+
+<details>
+<summary>Optional client settings</summary>
+
 ```java
 import com.laiye.adp.AdpClient;
-import java.net.URI;
 import java.time.Duration;
-
-// Reads ADP_API_KEY by default. The default region is cn and the default tenant is laiye.
-var adp = new AdpClient();
 
 // To configure explicitly, pass null for baseUrl to use the selected region’s ADP endpoint.
 var configured = new AdpClient(
@@ -66,15 +69,29 @@ var configured = new AdpClient(
 | Service URL | The full constructor accepts a `baseUrl` override. Use an HTTPS origin. Loopback HTTP is supported for local development. |
 | Timeout | The full constructor sets the timeout for each HTTP request. The default is 180 seconds. An asynchronous business task can continue beyond that timeout. |
 
+</details>
+
 ## Make your first call
+
+Create `src/main/java/ListApps.java` in your Maven application. This read-only example lists up to one app visible to your API key.
 
 ```java
 import com.laiye.adp.AdpClient;
 import java.util.Map;
 
-var adp = new AdpClient();
-var response = adp.applications().list(Map.of("limit", 20));
-System.out.println(response.toPrettyString());
+public class ListApps {
+    public static void main(String[] args) {
+        var adp = new AdpClient();
+        var response = adp.applications().list(Map.of("limit", 1));
+        System.out.println(response.at("/data/list").toPrettyString());
+    }
+}
+```
+
+Run it from the application directory. The output is a JSON array. An empty array means this key has no visible apps.
+
+```sh
+mvn compile exec:java "-Dexec.mainClass=ListApps"
 ```
 
 Use the field names from the OpenAPI specification. An `Object request` can be a `Map`, a serializable application object, or a `JsonNode`. GET methods take a query parameter map. POST methods take a JSON body. Supply all required business fields in your application.
@@ -282,7 +299,6 @@ try {
 } catch (AdpException error) {
     // HTTP or ADP business errors, including a failure code in an HTTP 200 response.
     System.err.println("HTTP=" + error.statusCode() + ", requestId=" + error.requestId());
-    System.err.println(error.responseBody());
     // error.response() contains the original JSON when parseable. retryAfter() exposes the Retry-After header when available.
 } catch (UncheckedIOException error) {
     // A transport failure, such as a timeout. Check the original task before retrying a billable submission.
@@ -392,7 +408,7 @@ Serve the `adp-viewer-js` package files as same-origin static assets and preserv
 </script>
 ```
 
-The component handles paging, zoom, and result selection. For toolbar settings, colors, methods, and events, see `adp-viewer-js/README.md`. The runnable Python and HTML example is in `adp-viewer-js/examples/python-html/`. For Java, replace its backend with the routes shown above.
+The component handles paging, zoom, and result selection. Its separate `adp-viewer-js` package includes a README covering toolbar settings, colors, methods, and events, and a runnable Python and HTML example under `examples/python-html/`. When reusing that frontend, connect it to the Java routes shown above.
 
 ### Viewer API and supported behavior
 
