@@ -4,7 +4,7 @@
 
 Use the Laiye ADP Java SDK to upload documents, parse their contents, and extract fields from a Java service. Its 36 API operations also cover classification, conversion, mainland China invoice verification, app management, human review, webhooks, and account information. Responses are returned as Jackson `JsonNode` objects.
 
-[Installation](#requirements-and-installation) · [First API call](#make-your-first-call) · [Method reference](#public-methods) · [Viewer integration](#use-the-sdk-with-adp-viewer-js)
+[Installation](#requirements-and-installation) · [First API call](#make-your-first-call) · [Method reference](#public-methods) · [Frontend components](#frontend-components)
 
 ## Requirements and installation
 
@@ -308,7 +308,7 @@ try {
 
 When retrying a query, use the original task ID and check the HTTP status and `Retry-After` header. Error responses may contain document contents.
 
-## Use the SDK with adp-viewer-js
+## Frontend components
 
 The browser calls your application’s same-origin `/adp-sdk` endpoint. The Java SDK calls ADP from the server, where the API key is stored.
 
@@ -392,23 +392,38 @@ Replace `documents` with your database or file service. For a multithreaded serv
 
 With an existing web framework, call `handler.dispatch(requestJson, signedInUserId)` and send JSON using `Reply.status()` and `Reply.body()`. This works independently of `HttpServer`.
 
-### 3. Use the component in HTML
+### 3. Import the components in your frontend
 
-Serve the `adp-viewer-js` package files as same-origin static assets and preserve their relative directory layout.
+Install the library in your frontend project using a bundler such as Vite.
+
+```sh
+npm install @laiye-adp/web-components
+```
+
+On the document viewer page, import `document-viewer` and pass the result reference from your backend to `load(ref)`.
 
 ```html
-<script type="module" src="/adp-viewer-js/document-viewer.js"></script>
 <adp-document-viewer id="viewer" endpoint="/adp-sdk"></adp-document-viewer>
 <script type="module">
-  await customElements.whenDefined("adp-document-viewer");
-  const viewer = document.getElementById("viewer");
-  // The application endpoint returns ref after checking the session and document permissions.
+  import "@laiye-adp/web-components/document-viewer";
+
   const ref = { kind: "extract", id: "YOUR_EXISTING_TASK_ID" };
-  await viewer.load(ref);
+  await document.getElementById("viewer").load(ref);
 </script>
 ```
 
-The component handles paging, zoom, and result selection. Its separate `adp-viewer-js` package includes a README covering toolbar settings, colors, methods, and events, and a runnable Python and HTML example under `examples/python-html/`. When reusing that frontend, connect it to the Java routes shown above.
+On the review page, import `collaboration-review` and pass the collaboration task ID to `load(taskId)`.
+
+```html
+<adp-collaboration-review id="review" endpoint="/adp-sdk" transport="sdk"></adp-collaboration-review>
+<script type="module">
+  import "@laiye-adp/web-components/collaboration-review";
+
+  await document.getElementById("review").load("YOUR_COLLABORATION_TASK_ID");
+</script>
+```
+
+For navigation, zoom, toolbars, and events, see the [component documentation](https://www.npmjs.com/package/@laiye-adp/web-components). The package includes a runnable example in `examples/python-html/`. Its frontend can use the Java routes above.
 
 ### Viewer API and supported behavior
 

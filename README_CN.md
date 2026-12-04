@@ -4,7 +4,7 @@
 
 使用来也 ADP Java SDK，可以在 Java 服务中上传文档、解析内容和抽取字段。SDK 提供 36 个 API 操作，也支持分类、转换、国内发票验真、应用管理、人机协同、Webhook 和账号查询。响应以 Jackson 的 `JsonNode` 对象返回。
 
-[安装](#环境与安装) · [第一次调用](#第一次调用) · [方法清单](#公开方法清单) · [接入查看组件](#与-adp-viewer-js-搭配)
+[安装](#环境与安装) · [第一次调用](#第一次调用) · [方法清单](#公开方法清单) · [前端组件接入](#前端组件接入)
 
 ## 环境与安装
 
@@ -308,7 +308,7 @@ try {
 
 重试查询时使用原任务 ID，并检查 HTTP 状态和 `Retry-After` 响应头。错误响应可能包含文档内容。
 
-## 与 adp-viewer-js 搭配
+## 前端组件接入
 
 浏览器访问业务系统的同源 `/adp-sdk`。Java SDK 在服务端使用 API Key 调用 ADP。
 
@@ -392,23 +392,38 @@ public final class ViewerBridge {
 
 已有 Web 框架也可直接调用 `handler.dispatch(requestJson, signedInUserId)`，按返回的 `Reply.status()` 和 `Reply.body()` 输出 JSON，不需要使用 `HttpServer`。
 
-### 3. 普通 HTML 接入组件
+### 3. 在前端按需导入组件
 
-把 `adp-viewer-js` 包文件作为同源静态资源提供，保留组件文件的相对目录关系：
+在使用打包工具的前端项目中安装组件库，例如使用 Vite 的项目。
+
+```sh
+npm install @laiye-adp/web-components
+```
+
+文档查看页面导入 `document-viewer`，将业务服务返回的查看引用传给 `load(ref)`。
 
 ```html
-<script type="module" src="/adp-viewer-js/document-viewer.js"></script>
 <adp-document-viewer id="viewer" endpoint="/adp-sdk"></adp-document-viewer>
 <script type="module">
-  await customElements.whenDefined("adp-document-viewer");
-  const viewer = document.getElementById("viewer");
-  // ref 由已经完成登录和文档权限校验的业务接口提供。
+  import "@laiye-adp/web-components/document-viewer";
+
   const ref = { kind: "extract", id: "YOUR_EXISTING_TASK_ID" };
-  await viewer.load(ref);
+  await document.getElementById("viewer").load(ref);
 </script>
 ```
 
-组件负责翻页、缩放和结果选择。独立的 `adp-viewer-js` 组件包内含 README，介绍工具栏、颜色、公开方法和事件。组件包中的 `examples/python-html/` 提供可运行的 Python 与 HTML 示例。复用其中的前端时，将它接到上文的 Java 路由即可。
+协同审核页面导入 `collaboration-review`，将协同任务 ID 传给 `load(taskId)`。
+
+```html
+<adp-collaboration-review id="review" endpoint="/adp-sdk" transport="sdk"></adp-collaboration-review>
+<script type="module">
+  import "@laiye-adp/web-components/collaboration-review";
+
+  await document.getElementById("review").load("YOUR_COLLABORATION_TASK_ID");
+</script>
+```
+
+翻页、缩放、工具栏和事件见[组件文档](https://www.npmjs.com/package/@laiye-adp/web-components)。 组件包中的 `examples/python-html/` 提供可运行的示例，可将前端连接到上面的 Java 路由。
 
 ### 查看接口的公开契约与边界
 
