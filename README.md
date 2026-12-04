@@ -2,7 +2,7 @@
 
 面向业务后端的 Java 客户端，按 ADP OpenAPI 提供 36 个操作，覆盖文件上传、文档解析、抽取、分类、路由抽取、转换、国内发票验真、应用管理、人机协同、Webhook 和账号查询。返回值保留原始 JSON，业务系统可自行存储、展示或继续处理。
 
-需要展示原文、Markdown 和抽取字段时，可同时挂载 SDK 的查看 Handler，配合框架无关的 [adp-viewer-js](../adp-viewer-js/README.md) 组件。正常业务调用与查看接口可以共存，不要求业务页面全部通过组件调用 SDK。
+需要展示原文、Markdown 和抽取字段时，可同时挂载 SDK 的查看 Handler，配合框架无关的 `adp-viewer-js` 组件。正常业务调用与查看接口可以共存，不要求业务页面全部通过组件调用 SDK。
 
 ## 环境与安装
 
@@ -13,7 +13,7 @@
 在仓库根目录执行：
 
 ```sh
-mvn -B -f adp-sdk/java/pom.xml install
+mvn -B install
 ```
 
 业务项目添加：
@@ -385,7 +385,7 @@ public final class ViewerBridge {
 </script>
 ```
 
-组件自己处理翻页、缩放与结果选择；工具栏、颜色、公开方法和事件见 [adp-viewer-js README](../adp-viewer-js/README.md)。Python 与普通 HTML 的完整可运行案例位于 [adp-viewer-js/examples/python-html](../adp-viewer-js/examples/python-html/)，其中的后端需要换成上面的 Java 路由挂载。
+组件自己处理翻页、缩放与结果选择；工具栏、颜色、公开方法和事件见 `adp-viewer-js/README.md`。Python 与普通 HTML 的完整可运行案例位于 `adp-viewer-js/examples/python-html/`，其中的后端需要换成上面的 Java 路由挂载。
 
 ### 查看接口的公开契约与边界
 
@@ -441,20 +441,20 @@ var handler = new ViewerHandler(adp, canView, preview,
 
 回调仅在任务授权通过后执行；`block.sourceUrl()` 用于服务端映射，其内容不可信。原始 Markdown 或 `imageMap` 中也可能包含同一引用，因此不要将 API Key 等凭据放入图片地址。宿主必须将图片绑定到当前任务、校验可访问的地址范围，并拒绝重定向和任意 URL 代理。宿主需要实现相应 GET 路由，在访问图片时再次校验当前用户对任务及图片的权限。未提供映射或返回非同源路径时显示图片占位。同一页完整 Markdown 中引用已映射图片块的地址也会使用该映射；其他跨源图片不会自动改写。
 
-当前 Java Handler 没有同步结果注册、原文件存储或 `asset()` 下载方法，也不会自动转换 PDF 分页图。同步结果及 `direct-fast` 响应仍可由业务代码直接使用；若要用组件展示，业务后端需按[查看结果契约](../contracts/viewer-result.schema.json)提供展示数据，再调用组件的 `show(result)`。
+当前 Java Handler 没有同步结果注册、原文件存储或 `asset()` 下载方法，也不会自动转换 PDF 分页图。同步结果及 `direct-fast` 响应仍可由业务代码直接使用；若要用组件展示，业务后端需按[查看结果契约](contracts/viewer-result.schema.json)提供展示数据，再调用组件的 `show(result)`。
 
 图片在坐标、预览及尺寸一致时可精确高亮。当前 Java 内置适配器的 PDF 支持原文件预览和可确认的页码导航；不能据此承诺 PDF 精确框选。需要 PDF 精确框选时，业务适配层应提供与坐标一致的 `pages[].preview`、`width`、`height` 或归一化 `polygon`，并保护分页资源的访问权限。Python 示例已有的分页准备能力不自动适用于 Java Handler。
 
 ## 本地验证
 
 ```sh
-mvn -B -f adp-sdk/java/pom.xml test
+mvn -B test
 ```
 
 普通测试使用本机临时 HTTP 响应验证请求、错误和权限契约，不调用线上消耗型接口。需要使用已授权的对应区域账号做只读连通测试时，可运行：
 
 ```sh
-mvn -B -f adp-sdk/java/pom.xml -Dtest=AdpLiveSmokeTest -Dadp.live=true test
+mvn -B -Dtest=AdpLiveSmokeTest -Dadp.live=true test
 ```
 
 只读测试查询应用列表，不代表解析或抽取已完成真实业务验收。

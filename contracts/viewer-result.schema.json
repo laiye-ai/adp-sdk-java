@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ADP SDK viewer result",
+  "type": "object",
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "enum": ["parse", "extract"] },
+    "preview": { "anyOf": [{ "$ref": "#/$defs/preview" }, { "type": "null" }] },
+    "fields": { "type": "array", "items": { "$ref": "#/$defs/field" } },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "page": { "type": "integer", "minimum": 1 },
+          "width": { "type": "integer", "minimum": 1 },
+          "height": { "type": "integer", "minimum": 1 },
+          "preview": { "$ref": "#/$defs/preview" },
+          "markdown": { "type": "string" },
+          "imageMap": {
+            "description": "Map image references in page Markdown to authorized same-origin image URLs.",
+            "type": "object",
+            "additionalProperties": { "type": "string", "minLength": 1 }
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string", "minLength": 1 },
+                "markdown": { "type": "string" },
+                "kind": { "const": "image" },
+                "image": {
+                  "type": "object",
+                  "properties": {
+                    "url": { "type": "string", "minLength": 1 },
+                    "alt": { "type": "string" }
+                  },
+                  "required": ["url"]
+                },
+                "layoutLabel": { "enum": ["header_image", "footer_image"] },
+                "sources": { "$ref": "#/$defs/sources" }
+              },
+              "required": ["id", "markdown", "sources"]
+            }
+          }
+        },
+        "required": ["page", "markdown", "blocks"]
+      }
+    }
+  },
+  "required": ["schemaVersion", "kind", "pages", "fields"],
+  "$defs": {
+    "preview": {
+      "type": "object",
+      "properties": {
+        "url": { "type": "string", "minLength": 1 },
+        "mime": { "enum": ["application/pdf", "image/jpeg", "image/png"] },
+        "name": { "type": "string" }
+      },
+      "required": ["url", "mime", "name"]
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "page": { "type": "integer", "minimum": 1 },
+          "coordinateSpace": { "const": "pixels" },
+          "points": {
+            "type": "array",
+            "minItems": 3,
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": { "type": "number", "minimum": 0 }
+            }
+          },
+          "polygon": {
+            "description": "Pairs of fractions on the matching rendered page, measured from the upper left.",
+            "type": "array",
+            "minItems": 3,
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          }
+        },
+        "required": ["id", "page"]
+      }
+    },
+    "field": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "text": { "type": "string" },
+              "sources": { "$ref": "#/$defs/sources" }
+            },
+            "required": ["id", "text", "sources"]
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "cells": { "type": "array", "items": { "$ref": "#/$defs/field" } }
+            },
+            "required": ["id", "cells"]
+          }
+        }
+      },
+      "required": ["id", "name", "values", "rows"]
+    }
+  }
+}
