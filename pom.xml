@@ -11,7 +11,7 @@
   <licenses>
     <license>
       <name>Laiye Commercial License Agreement</name>
-      <url>https://cdn.jsdelivr.net/npm/@laiye-adp/cli@2.0.0/LICENSE</url>
+      <url>https://github.com/laiye-ai/adp-sdk-java/blob/main/LICENSE</url>
       <distribution>repo</distribution>
     </license>
   </licenses>
@@ -52,7 +52,7 @@
       </resource>
       <resource>
         <directory>${project.basedir}</directory>
-        <includes><include>LICENSE</include></includes>
+        <includes><include>LICENSE</include><include>LICENSE.docx</include></includes>
         <targetPath>META-INF</targetPath>
       </resource>
     </resources>
